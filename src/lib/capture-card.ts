@@ -1,4 +1,4 @@
-import { toPng } from "html-to-image";
+import { toBlob } from "html-to-image";
 
 export function slugifyFilename(value: string) {
   return value
@@ -8,36 +8,77 @@ export function slugifyFilename(value: string) {
     .slice(0, 40);
 }
 
-/** Shared PNG capture for Download + Instagram share (same pipeline). */
-export async function captureCard(element: HTMLElement): Promise<string> {
-  return toPng(element, {
-    cacheBust: true,
-    pixelRatio: Math.min(
-      typeof window !== "undefined" ? window.devicePixelRatio || 2 : 2,
-      3
-    ),
-    backgroundColor: "#f4ffe8",
-  });
+function isAppleTouchDevice() {
+  if (typeof navigator === "undefined") return false;
+  return (
+    /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
 }
 
-/** Convert a data URL to a File without fetch() — fetch(data:) fails in some browsers. */
-export async function dataUrlToPngFile(
-  dataUrl: string,
+/** html-to-image's cacheBust appends ?t= which breaks blob: URLs. Inline them first. */
+async function inlineBlobImages(root: HTMLElement) {
+  const images = Array.from(root.querySelectorAll("img"));
+  await Promise.all(
+    images.map(async (img) => {
+      if (!img.src.startsWith("blob:")) return;
+      try {
+        const blob = await fetch(img.src).then((res) => {
+          if (!res.ok) throw new Error("blob fetch failed");
+          return res.blob();
+        });
+        img.src = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(String(reader.result));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(blob);
+        });
+      } catch {
+        // Leave the original src; capture can still proceed with a placeholder.
+      }
+    })
+  );
+}
+
+const CAPTURE_OPTIONS = {
+  // cacheBust: true turns blob:http://host/uuid into blob:http://host/uuid?t=… which 404s.
+  skipFonts: true,
+  pixelRatio: Math.min(
+    typeof window !== "undefined" ? window.devicePixelRatio || 2 : 2,
+    2
+  ),
+  backgroundColor: "#f4ffe8",
+  style: {
+    animation: "none",
+    transition: "none",
+    transform: "none",
+  },
+  imagePlaceholder:
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  onImageErrorHandler: () => undefined,
+} as const;
+
+/** Shared PNG capture for Download + Instagram share (same pipeline). */
+export async function captureCardFile(
+  element: HTMLElement,
   filename: string
 ): Promise<File> {
-  const comma = dataUrl.indexOf(",");
-  if (comma === -1) {
-    throw new Error("Invalid image data URL");
+  await inlineBlobImages(element);
+
+  const blob = await toBlob(element, {
+    ...CAPTURE_OPTIONS,
+    pixelRatio: Math.min(
+      typeof window !== "undefined" ? window.devicePixelRatio || 2 : 2,
+      2
+    ),
+    style: { ...CAPTURE_OPTIONS.style },
+  });
+
+  if (!blob || blob.size < 32) {
+    throw new Error("Card capture returned an empty image");
   }
-  const header = dataUrl.slice(0, comma);
-  const payload = dataUrl.slice(comma + 1);
-  const mime = header.match(/data:(.*?);/)?.[1] ?? "image/png";
-  const binary = atob(payload);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return new File([bytes], filename, { type: mime });
+
+  return new File([blob], filename, { type: blob.type || "image/png" });
 }
 
 export function canShareFiles(file: File): boolean {
@@ -65,40 +106,25 @@ export async function downloadPngFile(file: File) {
   }
 }
 
-/** Prefer native share sheet when available (often includes Save Image on iOS). */
-export async function savePngToDevice(dataUrl: string, filename: string) {
-  const file = await dataUrlToPngFile(dataUrl, filename);
+export async function sharePngFile(file: File, text: string) {
+  await navigator.share({
+    files: [file],
+    title: "Roast My Fit",
+    text,
+  });
+}
 
-  if (canShareFiles(file)) {
-    await navigator.share({
-      files: [file],
-      title: "Roast My Fit",
-      text: "My Roast My Fit card",
-    });
-    return;
+/** Download button: always save a file. iOS ignores <a download>, so use the share sheet there. */
+export async function savePngToDevice(file: File) {
+  if (isAppleTouchDevice() && canShareFiles(file)) {
+    await sharePngFile(file, "Save this Roast My Fit card");
+    return "shared" as const;
   }
 
   await downloadPngFile(file);
+  return "downloaded" as const;
 }
 
-export function openInstagramHint() {
-  // Story camera deep link when the app is installed; web home as soft fallback.
-  const story = "instagram://story-camera";
-  const web = "https://www.instagram.com/";
-
-  try {
-    const iframe = document.createElement("iframe");
-    iframe.style.display = "none";
-    iframe.src = story;
-    document.body.appendChild(iframe);
-    window.setTimeout(() => {
-      iframe.remove();
-      // If the deep link didn't take over, nudge toward Instagram web.
-      if (!document.hidden) {
-        window.open(web, "_blank", "noopener,noreferrer");
-      }
-    }, 800);
-  } catch {
-    window.open(web, "_blank", "noopener,noreferrer");
-  }
+export function openInstagramWeb() {
+  window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
 }

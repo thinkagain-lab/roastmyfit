@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { Paywall, TeaserPanel, UnlockedBanner } from "@/components/Paywall";
 import { ResultCard } from "@/components/ResultCard";
-import { fileToCompressedDataUrl } from "@/lib/image";
+import { dataUrlToBlob, fileToCompressedDataUrl } from "@/lib/image";
 import type { RoastPayload, RoastTeaserResponse } from "@/lib/types";
 
 type Phase = "idle" | "teaser" | "unlocked";
@@ -31,7 +31,7 @@ export function RoastStudio() {
         setFileName(null);
         return;
       }
-      if (!next.type.startsWith("image/")) {
+      if (!next.type.startsWith("image/") && next.type !== "") {
         setError("Please upload an image file.");
         return;
       }
@@ -66,13 +66,14 @@ export function RoastStudio() {
 
     try {
       const image = await fileToCompressedDataUrl(file);
+      const jpeg = dataUrlToBlob(image);
+      const form = new FormData();
+      form.append("action", "tease");
+      form.append("image", jpeg, "fit.jpg");
+
       const res = await fetch("/api/roast", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "tease",
-          image,
-        }),
+        body: form,
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Roast failed");
@@ -126,9 +127,8 @@ export function RoastStudio() {
         </div>
 
         <form onSubmit={handleRoast} className="space-y-5">
-          <div
-            className="scratch-border group cursor-pointer rounded-2xl bg-sky/35 p-5 transition-colors hover:bg-sky/55"
-            onClick={() => fileRef.current?.click()}
+          <label
+            className="scratch-border group block cursor-pointer rounded-2xl bg-sky/35 p-5 transition-colors hover:bg-sky/55"
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
@@ -139,8 +139,9 @@ export function RoastStudio() {
             <input
               ref={fileRef}
               type="file"
-              accept="image/*"
-              className="hidden"
+              name="fit"
+              accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,image/*"
+              className="sr-only"
               onChange={(e) => onFileChange(e.target.files?.[0] ?? null)}
             />
             {previewUrl ? (
@@ -158,6 +159,7 @@ export function RoastStudio() {
                     type="button"
                     className="mt-3 text-sm font-bold text-magenta underline"
                     onClick={(e) => {
+                      e.preventDefault();
                       e.stopPropagation();
                       onFileChange(null);
                       if (fileRef.current) fileRef.current.value = "";
@@ -175,7 +177,7 @@ export function RoastStudio() {
                 </p>
               </div>
             )}
-          </div>
+          </label>
 
           {error ? (
             <p className="rounded-xl border-2 border-magenta bg-magenta/10 px-3 py-2 text-sm font-medium">

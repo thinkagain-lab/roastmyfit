@@ -55,14 +55,51 @@ function openToken(token: string): TokenPayload | null {
   }
 }
 
+type RoastBody = {
+  image?: string;
+  action?: "tease" | "unlock";
+  roastId?: string;
+  unlockToken?: string;
+};
+
+async function fileToDataUrl(file: File): Promise<string> {
+  const buf = Buffer.from(await file.arrayBuffer());
+  const mime = file.type && file.type.startsWith("image/") ? file.type : "image/jpeg";
+  return `data:${mime};base64,${buf.toString("base64")}`;
+}
+
+async function readRoastBody(request: Request): Promise<RoastBody> {
+  const contentType = request.headers.get("content-type") || "";
+
+  if (contentType.includes("multipart/form-data")) {
+    const form = await request.formData();
+    const imageField = form.get("image");
+    let image: string | undefined;
+    if (typeof imageField === "string") {
+      image = imageField;
+    } else if (
+      imageField &&
+      typeof imageField === "object" &&
+      "arrayBuffer" in imageField &&
+      typeof (imageField as File).arrayBuffer === "function" &&
+      (imageField as File).size > 0
+    ) {
+      image = await fileToDataUrl(imageField as File);
+    }
+    return {
+      action: (form.get("action")?.toString() as RoastBody["action"]) ?? "tease",
+      roastId: form.get("roastId")?.toString(),
+      unlockToken: form.get("unlockToken")?.toString(),
+      image,
+    };
+  }
+
+  return (await request.json()) as RoastBody;
+}
+
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as {
-      image?: string;
-      action?: "tease" | "unlock";
-      roastId?: string;
-      unlockToken?: string;
-    };
+    const body = await readRoastBody(request);
 
     const action = body.action ?? "tease";
 

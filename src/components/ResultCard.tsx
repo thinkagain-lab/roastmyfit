@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
   canShareFiles,
-  captureCard,
-  dataUrlToPngFile,
+  captureCardFile,
   downloadPngFile,
-  openInstagramHint,
+  openInstagramWeb,
   savePngToDevice,
+  sharePngFile,
   slugifyFilename,
 } from "@/lib/capture-card";
 import type { RoastPayload } from "@/lib/types";
@@ -43,8 +43,11 @@ export function ResultCard({ roast, previewUrl }: ResultCardProps) {
     setToast(null);
 
     try {
-      const dataUrl = await captureCard(cardRef.current);
-      await savePngToDevice(dataUrl, cardFilename());
+      const file = await captureCardFile(cardRef.current, cardFilename());
+      const mode = await savePngToDevice(file);
+      if (mode === "downloaded") {
+        setToast("Card saved to your downloads");
+      }
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
@@ -63,16 +66,14 @@ export function ResultCard({ roast, previewUrl }: ResultCardProps) {
     setToast(null);
 
     try {
-      const dataUrl = await captureCard(cardRef.current);
-      const file = await dataUrlToPngFile(dataUrl, cardFilename());
+      const file = await captureCardFile(cardRef.current, cardFilename());
 
       if (canShareFiles(file)) {
         try {
-          await navigator.share({
-            files: [file],
-            title: "Roast My Fit",
-            text: "Roasted my fit — pick Instagram for your Story",
-          });
+          await sharePngFile(
+            file,
+            "Roasted my fit — pick Instagram for your Story"
+          );
           return;
         } catch (err) {
           if (err instanceof DOMException && err.name === "AbortError") {
@@ -83,8 +84,8 @@ export function ResultCard({ roast, previewUrl }: ResultCardProps) {
       }
 
       await downloadPngFile(file);
-      setToast("Card saved — open Instagram and post to Story");
-      openInstagramHint();
+      openInstagramWeb();
+      setToast("Card saved — Instagram opened so you can post to Story");
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
