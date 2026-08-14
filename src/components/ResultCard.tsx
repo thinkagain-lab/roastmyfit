@@ -21,11 +21,18 @@ type ResultCardProps = {
 
 type ActionBusy = "download" | "instagram" | null;
 
+function dripTier(score: number) {
+  if (score >= 75) return { label: "ICONIC", tone: "bg-lime text-ink" };
+  if (score >= 55) return { label: "MID", tone: "bg-mustard text-ink" };
+  return { label: "COOKED", tone: "bg-magenta text-paper" };
+}
+
 export function ResultCard({ roast, previewUrl }: ResultCardProps) {
   const cardRef = useRef<HTMLElement>(null);
   const [busy, setBusy] = useState<ActionBusy>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const tier = dripTier(roast.dripScore);
 
   useEffect(() => {
     if (!toast) return;
@@ -83,7 +90,6 @@ export function ResultCard({ roast, previewUrl }: ResultCardProps) {
           if (err instanceof DOMException && err.name === "AbortError") {
             return;
           }
-          // Fall through to save + open Instagram
         }
       }
 
@@ -102,69 +108,136 @@ export function ResultCard({ roast, previewUrl }: ResultCardProps) {
 
   return (
     <div className="space-y-4">
-      <div className="anim-reveal mx-auto w-full max-w-[360px] shadow-[6px_6px_0_#ff2e7e]">
+      <div className="anim-reveal mx-auto w-full max-w-[360px] shadow-[8px_8px_0_#141414]">
         <article
           ref={cardRef}
           id="share-card"
-          className="flex aspect-[4/5] w-full flex-col overflow-hidden border-[6px] border-ink bg-paper"
+          className="share-card-shell flex aspect-[4/5] w-full flex-col overflow-hidden border-[5px] border-ink"
         >
-          <div className="atmosphere relative flex min-h-0 flex-1 flex-col px-3.5 py-3.5">
-            <div className="pointer-events-none absolute inset-0 halftone opacity-50" />
-
-            <header className="relative flex shrink-0 items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="font-display text-[10px] font-extrabold tracking-[0.2em] text-muted">
-                  ROAST MY FIT
+          {/* Top banner */}
+          <div className="share-card-banner relative shrink-0 px-3 py-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="rounded-sm bg-lime px-1.5 py-0.5 text-[9px] font-extrabold tracking-wider text-ink">
+                  ★
+                </span>
+                <p className="font-display text-[11px] font-extrabold uppercase tracking-[0.22em] text-paper">
+                  Roast My Fit
                 </p>
-                <h3 className="font-display mt-1 line-clamp-2 text-[1.65rem] font-extrabold leading-[0.9] break-words">
-                  {roast.vibeTag}
-                </h3>
               </div>
-              <div className="flex h-[4.25rem] w-[4.25rem] shrink-0 flex-col items-center justify-center rounded-full border-[3px] border-ink bg-lime text-center shadow-[3px_3px_0_#141414]">
-                <span className="font-display text-[1.85rem] font-extrabold leading-none">
-                  {roast.dripScore}
-                </span>
-                <span className="text-[9px] font-bold uppercase tracking-wide">
-                  drip
-                </span>
-              </div>
-            </header>
+              <span
+                className={`rounded-full border-2 border-ink px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-wide ${tier.tone}`}
+              >
+                {tier.label}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.18em] text-paper/70">
+              fit court verdict · no cap edition
+            </p>
+          </div>
 
-            <div className="relative mt-2 min-h-0 flex-[1.05] basis-0">
-              {previewUrl ? (
-                <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl border-2 border-ink bg-sky/35 p-1">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+          <div className="share-card-grid relative flex min-h-0 flex-1 flex-col px-3 pb-3 pt-2.5">
+            <div className="pointer-events-none absolute -right-3 top-8 h-14 w-14 rounded-full bg-cyan/50 blur-xl" />
+            <div className="pointer-events-none absolute -left-2 bottom-16 h-12 w-12 rounded-full bg-lime/55 blur-lg" />
+
+            {/* Polaroid photo */}
+            <div className="share-card-polaroid relative z-[1] mx-auto w-[92%] shrink-0 border-[4px] border-ink bg-paper p-1.5">
+              <div className="relative flex aspect-[4/5] w-full items-center justify-center overflow-hidden border-2 border-ink bg-ink">
+                {previewUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={previewUrl}
                     alt="Fit preview"
                     className="max-h-full max-w-full object-contain object-center"
                   />
-                </div>
-              ) : (
-                <div className="flex h-full items-center justify-center rounded-xl border-2 border-dashed border-ink/40 bg-sky/50 px-2 text-center text-xs font-semibold text-muted">
-                  Fit photo
-                </div>
-              )}
+                ) : (
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-paper/60">
+                    Fit photo
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-center font-display text-[9px] font-extrabold uppercase tracking-[0.2em] text-muted">
+                Exhibit A · the fit
+              </p>
             </div>
 
-            <p className="relative mt-2 line-clamp-5 shrink-0 text-[11px] leading-snug">
-              {roast.fullRoast}
-            </p>
+            {/* Vibe + drip stickers */}
+            <div className="relative z-[2] -mt-3 flex items-end justify-between gap-2 px-0.5">
+              <div className="share-card-vibe max-w-[68%] rounded-xl border-[3px] border-ink bg-lime px-2.5 py-1.5">
+                <p className="text-[8px] font-extrabold uppercase tracking-[0.16em] text-ink/70">
+                  vibe check
+                </p>
+                <h3 className="font-display line-clamp-2 text-[1.35rem] font-extrabold leading-[0.88] text-ink">
+                  {roast.vibeTag}
+                </h3>
+              </div>
+              <div className="share-card-drip flex h-[4.5rem] w-[4.5rem] shrink-0 flex-col items-center justify-center rounded-full border-[3px] border-ink bg-magenta text-paper">
+                <span className="font-display text-[1.75rem] font-extrabold leading-none">
+                  {roast.dripScore}
+                </span>
+                <span className="text-[8px] font-extrabold uppercase tracking-wider">
+                  drip
+                </span>
+              </div>
+            </div>
 
-            <ul className="relative mt-1.5 shrink-0 space-y-0.5 border-t-2 border-ink/15 pt-1.5">
-              {roast.styleTips.slice(0, 3).map((tip) => (
-                <li key={tip} className="flex gap-1.5 text-[10px] leading-snug">
-                  <span className="mt-0.5 shrink-0 font-extrabold text-magenta">
-                    →
-                  </span>
-                  <span className="min-w-0">{tip}</span>
-                </li>
-              ))}
-            </ul>
+            {/* Verdict */}
+            <div className="share-card-verdict relative z-[1] mt-2 shrink-0 rounded-xl border-[3px] border-ink bg-paper/95 p-2">
+              <div className="mb-1 flex items-center gap-1.5">
+                <span className="rounded-sm bg-magenta px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wide text-paper">
+                  the roast
+                </span>
+                <span className="text-[8px] font-bold uppercase tracking-wide text-muted">
+                  savage but legal
+                </span>
+              </div>
+              <p className="line-clamp-4 text-[10.5px] font-semibold leading-snug text-ink">
+                {roast.fullRoast}
+              </p>
+            </div>
 
-            <p className="relative mt-auto pt-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
-              roastmyfit.app · {INSTAGRAM_POST_WIDTH}×{INSTAGRAM_POST_HEIGHT} post
-            </p>
+            {/* Tips */}
+            <div className="relative z-[1] mt-2 shrink-0">
+              <p className="mb-1 font-display text-[9px] font-extrabold uppercase tracking-[0.18em] text-magenta">
+                fix the fit ↓
+              </p>
+              <ul className="space-y-1">
+                {roast.styleTips.slice(0, 3).map((tip, i) => (
+                  <li
+                    key={tip}
+                    className={`share-card-tip flex items-start gap-1.5 rounded-lg border-2 border-ink px-2 py-1 text-[9.5px] font-semibold leading-snug ${
+                      i === 0
+                        ? "bg-cyan/80"
+                        : i === 1
+                          ? "bg-mustard/90"
+                          : "bg-sky/90"
+                    }`}
+                  >
+                    <span className="font-display shrink-0 text-[10px] font-extrabold text-magenta">
+                      {i + 1}
+                    </span>
+                    <span className="min-w-0">{tip}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Footer */}
+            <div className="relative z-[1] mt-auto flex items-end justify-between gap-2 pt-2">
+              <p className="font-display text-[9px] font-extrabold uppercase leading-tight tracking-[0.12em] text-ink">
+                roastmyfit.app
+                <br />
+                <span className="text-[8px] text-muted">post this · tag us</span>
+              </p>
+              <div className="rounded-md border-2 border-ink bg-ink px-2 py-1 text-right">
+                <p className="text-[7px] font-bold uppercase tracking-widest text-lime">
+                  ig ready
+                </p>
+                <p className="font-display text-[10px] font-extrabold text-paper">
+                  1080×1350
+                </p>
+              </div>
+            </div>
           </div>
         </article>
       </div>
@@ -202,8 +275,8 @@ export function ResultCard({ roast, previewUrl }: ResultCardProps) {
           </p>
         ) : (
           <p className="text-center text-xs text-muted">
-            PNG · {INSTAGRAM_POST_WIDTH}×{INSTAGRAM_POST_HEIGHT} (4:5) · posts to
-            Instagram with no crop
+            GenZ share card · {INSTAGRAM_POST_WIDTH}×{INSTAGRAM_POST_HEIGHT} · posts
+            with no crop
           </p>
         )}
       </div>
