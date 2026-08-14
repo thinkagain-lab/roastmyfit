@@ -5,6 +5,8 @@ import {
   canShareFiles,
   captureCardFile,
   downloadPngFile,
+  INSTAGRAM_POST_HEIGHT,
+  INSTAGRAM_POST_WIDTH,
   openInstagramWeb,
   savePngToDevice,
   sharePngFile,
@@ -46,7 +48,9 @@ export function ResultCard({ roast, previewUrl }: ResultCardProps) {
       const file = await captureCardFile(cardRef.current, cardFilename());
       const mode = await savePngToDevice(file);
       if (mode === "downloaded") {
-        setToast("Card saved to your downloads");
+        setToast(
+          `Saved ${INSTAGRAM_POST_WIDTH}×${INSTAGRAM_POST_HEIGHT} — post as-is, no crop`
+        );
       }
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
@@ -72,7 +76,7 @@ export function ResultCard({ roast, previewUrl }: ResultCardProps) {
         try {
           await sharePngFile(
             file,
-            "Roasted my fit — pick Instagram for your Story"
+            "Roasted my fit — Instagram post, no crop needed"
           );
           return;
         } catch (err) {
@@ -85,7 +89,7 @@ export function ResultCard({ roast, previewUrl }: ResultCardProps) {
 
       await downloadPngFile(file);
       openInstagramWeb();
-      setToast("Card saved — Instagram opened so you can post to Story");
+      setToast("Saved 1080×1350 post — Instagram opened, upload with no crop");
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
@@ -98,60 +102,70 @@ export function ResultCard({ roast, previewUrl }: ResultCardProps) {
 
   return (
     <div className="space-y-4">
-      <article
-        ref={cardRef}
-        id="share-card"
-        className="scratch-border-magenta anim-reveal overflow-hidden rounded-2xl bg-paper"
-      >
-        <div className="atmosphere relative px-5 py-6 sm:px-7">
-          <div className="absolute inset-0 halftone opacity-50" />
-          <div className="relative flex items-start justify-between gap-3">
-            <div>
-              <p className="font-display text-xs font-extrabold tracking-[0.2em] text-muted">
-                ROAST MY FIT
-              </p>
-              <h3 className="font-display mt-1 text-2xl font-extrabold leading-none sm:text-3xl">
-                {roast.vibeTag}
-              </h3>
-            </div>
-            <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-[3px] border-ink bg-lime text-center shadow-[3px_3px_0_#141414]">
-              <span className="font-display text-3xl font-extrabold leading-none">
-                {roast.dripScore}
-              </span>
-              <span className="text-[10px] font-bold uppercase tracking-wide">drip</span>
-            </div>
-          </div>
+      <div className="anim-reveal mx-auto w-full max-w-[360px] shadow-[6px_6px_0_#ff2e7e]">
+        <article
+          ref={cardRef}
+          id="share-card"
+          className="flex aspect-[4/5] w-full flex-col overflow-hidden border-[6px] border-ink bg-paper"
+        >
+          <div className="atmosphere relative flex min-h-0 flex-1 flex-col px-3.5 py-3.5">
+            <div className="pointer-events-none absolute inset-0 halftone opacity-50" />
 
-          <div className="relative mt-5 grid gap-4 sm:grid-cols-[120px_1fr]">
-            {previewUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={previewUrl}
-                alt="Fit preview"
-                className="h-28 w-full rounded-xl border-2 border-ink object-cover sm:h-32"
-              />
-            ) : (
-              <div className="flex h-28 items-center justify-center rounded-xl border-2 border-dashed border-ink/40 bg-sky/50 px-2 text-center text-xs font-semibold text-muted sm:h-32">
-                Fit photo
+            <header className="relative flex shrink-0 items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-display text-[10px] font-extrabold tracking-[0.2em] text-muted">
+                  ROAST MY FIT
+                </p>
+                <h3 className="font-display mt-1 line-clamp-2 text-[1.65rem] font-extrabold leading-[0.9] break-words">
+                  {roast.vibeTag}
+                </h3>
               </div>
-            )}
-            <p className="text-sm leading-relaxed sm:text-base">{roast.fullRoast}</p>
+              <div className="flex h-[4.25rem] w-[4.25rem] shrink-0 flex-col items-center justify-center rounded-full border-[3px] border-ink bg-lime text-center shadow-[3px_3px_0_#141414]">
+                <span className="font-display text-[1.85rem] font-extrabold leading-none">
+                  {roast.dripScore}
+                </span>
+                <span className="text-[9px] font-bold uppercase tracking-wide">
+                  drip
+                </span>
+              </div>
+            </header>
+
+            <div className="relative mt-3 min-h-0 flex-[1.15]">
+              {previewUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={previewUrl}
+                  alt="Fit preview"
+                  className="h-full w-full rounded-xl border-2 border-ink object-cover"
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center rounded-xl border-2 border-dashed border-ink/40 bg-sky/50 px-2 text-center text-xs font-semibold text-muted">
+                  Fit photo
+                </div>
+              )}
+            </div>
+
+            <p className="relative mt-3 line-clamp-5 shrink-0 text-[13px] leading-snug">
+              {roast.fullRoast}
+            </p>
+
+            <ul className="relative mt-2.5 shrink-0 space-y-1 border-t-2 border-ink/15 pt-2.5">
+              {roast.styleTips.slice(0, 3).map((tip) => (
+                <li key={tip} className="flex gap-1.5 text-[12px] leading-snug">
+                  <span className="mt-0.5 shrink-0 font-extrabold text-magenta">
+                    →
+                  </span>
+                  <span className="line-clamp-2 min-w-0">{tip}</span>
+                </li>
+              ))}
+            </ul>
+
+            <p className="relative mt-auto pt-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
+              roastmyfit.app · {INSTAGRAM_POST_WIDTH}×{INSTAGRAM_POST_HEIGHT} post
+            </p>
           </div>
-
-          <ul className="relative mt-5 space-y-2 border-t-2 border-ink/15 pt-4">
-            {roast.styleTips.map((tip) => (
-              <li key={tip} className="flex gap-2 text-sm">
-                <span className="mt-0.5 font-extrabold text-magenta">→</span>
-                <span>{tip}</span>
-              </li>
-            ))}
-          </ul>
-
-          <p className="relative mt-5 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">
-            roastmyfit.app · save this card
-          </p>
-        </div>
-      </article>
+        </article>
+      </div>
 
       <div className="flex flex-col items-center gap-3">
         <div className="flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
@@ -186,7 +200,8 @@ export function ResultCard({ roast, previewUrl }: ResultCardProps) {
           </p>
         ) : (
           <p className="text-center text-xs text-muted">
-            PNG · phone share sheet picks Instagram · desktop saves then open IG
+            PNG · {INSTAGRAM_POST_WIDTH}×{INSTAGRAM_POST_HEIGHT} (4:5) · posts to
+            Instagram with no crop
           </p>
         )}
       </div>
