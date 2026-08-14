@@ -130,7 +130,7 @@ export function ResultCard({ roast, previewUrl }: ResultCardProps) {
               </div>
             </header>
 
-            <div className="relative mt-3 min-h-0 flex-[1.15]">
+            <div className="relative mt-3 min-h-0 flex-1">
               {previewUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -145,17 +145,17 @@ export function ResultCard({ roast, previewUrl }: ResultCardProps) {
               )}
             </div>
 
-            <p className="relative mt-3 line-clamp-5 shrink-0 text-[13px] leading-snug">
+            <p className="relative mt-3 line-clamp-6 shrink-0 text-[12px] leading-snug">
               {roast.fullRoast}
             </p>
 
-            <ul className="relative mt-2.5 shrink-0 space-y-1 border-t-2 border-ink/15 pt-2.5">
+            <ul className="relative mt-2 shrink-0 space-y-1 border-t-2 border-ink/15 pt-2">
               {roast.styleTips.slice(0, 3).map((tip) => (
-                <li key={tip} className="flex gap-1.5 text-[12px] leading-snug">
+                <li key={tip} className="flex gap-1.5 text-[11px] leading-snug">
                   <span className="mt-0.5 shrink-0 font-extrabold text-magenta">
                     →
                   </span>
-                  <span className="line-clamp-2 min-w-0">{tip}</span>
+                  <span className="min-w-0">{tip}</span>
                 </li>
               ))}
             </ul>
