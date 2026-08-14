@@ -130,14 +130,16 @@ export function ResultCard({ roast, previewUrl }: ResultCardProps) {
               </div>
             </header>
 
-            <div className="relative mt-3 min-h-0 flex-1">
+            <div className="relative mt-2 min-h-0 flex-[1.05] basis-0">
               {previewUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={previewUrl}
-                  alt="Fit preview"
-                  className="h-full w-full rounded-xl border-2 border-ink object-cover"
-                />
+                <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl border-2 border-ink bg-sky/35 p-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={previewUrl}
+                    alt="Fit preview"
+                    className="max-h-full max-w-full object-contain object-center"
+                  />
+                </div>
               ) : (
                 <div className="flex h-full items-center justify-center rounded-xl border-2 border-dashed border-ink/40 bg-sky/50 px-2 text-center text-xs font-semibold text-muted">
                   Fit photo
@@ -145,13 +147,13 @@ export function ResultCard({ roast, previewUrl }: ResultCardProps) {
               )}
             </div>
 
-            <p className="relative mt-3 line-clamp-6 shrink-0 text-[12px] leading-snug">
+            <p className="relative mt-2 line-clamp-5 shrink-0 text-[11px] leading-snug">
               {roast.fullRoast}
             </p>
 
-            <ul className="relative mt-2 shrink-0 space-y-1 border-t-2 border-ink/15 pt-2">
+            <ul className="relative mt-1.5 shrink-0 space-y-0.5 border-t-2 border-ink/15 pt-1.5">
               {roast.styleTips.slice(0, 3).map((tip) => (
-                <li key={tip} className="flex gap-1.5 text-[11px] leading-snug">
+                <li key={tip} className="flex gap-1.5 text-[10px] leading-snug">
                   <span className="mt-0.5 shrink-0 font-extrabold text-magenta">
                     →
                   </span>
